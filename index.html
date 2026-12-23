@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>١٥ — قضية رقم ١٥</title>
+<meta name="description" content="لعبة تحقيق لاتنين. غرفة خاصة بكود، دورين مختلفين، وقضية واحدة لازم تقفلوها مع بعض.">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d12'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23d8b26a' font-family='serif'%3E%D9%A1%D9%A5%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<section class="screen" id="scr-home">
+  <div class="home-wrap">
+    <div class="stamp">سرّي</div>
+    <div class="logo">١٥</div>
+    <p class="logo-sub">قضية رقم ١٥</p>
+    <p class="home-desc">
+      لعبة تحقيق لاتنين. كل واحد بيشوف نص الحقيقة، ومحدش يقدر يقفل القضية لوحده.
+      لازم تتكلموا، تشاركوا الأدلة، وتوصلوا للاتهام مع بعض.
+    </p>
+
+    <label class="field">
+      <span>اسمك إيه؟</span>
+      <input id="nick" maxlength="16" placeholder="اكتب اسمك" autocomplete="off" enterkeyhint="done">
+    </label>
+
+    <div class="home-actions">
+      <button class="btn primary big" id="btn-create">اعمل غرفة</button>
+      <div class="or"><span>أو</span></div>
+      <div class="join-row">
+        <input id="code-input" maxlength="4" placeholder="الكود" autocomplete="off" spellcheck="false">
+        <button class="btn ghost" id="btn-join">ادخل بكود</button>
+      </div>
+    </div>
+
+    <p class="hint" id="home-hint"></p>
+    <button class="link-btn" id="btn-rules">إزاي اللعبة شغالة؟</button>
+    <p class="tiny-note">لعبة لاتنين على أجهزة مختلفة. مفيش تحميل ولا حساب.</p>
+  </div>
+</section>
+
+<!-- ================= LOBBY ================= -->
+<section class="screen" id="scr-lobby">
+  <div class="lobby-wrap">
+    <p class="eyebrow">غرفة خاصة</p>
+    <div class="room-code" id="room-code">----</div>
+    <div class="lobby-actions">
+      <button class="btn ghost" id="btn-copy">انسخ لينك الدعوة</button>
+      <button class="btn ghost" id="btn-copy-code">انسخ الكود</button>
+    </div>
+
+    <div class="players" id="players"></div>
+    <p class="waiting" id="lobby-note">مستنيين صاحبك يدخل...</p>
+
+    <button class="btn primary big" id="btn-start" disabled>ابدأ القضية</button>
+    <p class="hint" id="lobby-hint">لازم تكونوا اتنين عشان القضية تبدأ.</p>
+    <button class="link-btn" id="btn-leave">اخرج من الغرفة</button>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section class="screen" id="scr-game">
+  <header class="topbar">
+    <div class="tb-right">
+      <span class="chip" id="role-chip">—</span>
+      <span class="timer" id="timer">٠٠:٠٠</span>
+    </div>
+    <div class="tb-mid">قضية رقم ١٥</div>
+    <div class="tb-left">
+      <span class="room-tag" id="room-tag">····</span>
+      <span class="partner" id="partner"></span>
+    </div>
+  </header>
+
+  <div class="board">
+    <section class="col col-mine">
+      <div class="col-head">
+        <h2>أدلتك</h2>
+        <span class="col-tag" id="my-role-name">—</span>
+      </div>
+      <p class="col-note" id="role-desc"></p>
+      <div class="case-brief" id="case-brief"></div>
+      <div id="my-cards" class="cards"></div>
+    </section>
+
+    <section class="col col-shared">
+      <div class="col-head"><h2>لوحة الأدلة المشتركة</h2><span class="count" id="shared-count">٠</span></div>
+      <p class="col-note">أي دليل بتشاركه بيظهر هنا للاتنين. الكلام في الشات جنب.</p>
+      <div id="shared-cards" class="cards compact"></div>
+    </section>
+
+    <section class="col col-chat">
+      <div class="col-head"><h2>الكلام</h2></div>
+      <div id="chat" class="chat"></div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" placeholder="اكتب لصاحبك..." autocomplete="off" maxlength="300" enterkeyhint="send">
+        <button class="btn tiny" type="submit">بعت</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="accuse-bar">
+    <button class="btn primary" id="btn-accuse">افتح ملف الاتهام</button>
+    <span class="accuse-status" id="accuse-status"></span>
+  </div>
+</section>
+
+<!-- ================= END ================= -->
+<section class="screen" id="scr-end">
+  <div class="end-wrap">
+    <p class="eyebrow" id="end-eyebrow">القضية اتقفلت</p>
+    <h1 id="end-title">القاتل كان سلمى راشد</h1>
+    <div class="end-body" id="end-body"></div>
+    <div class="end-stats" id="end-stats"></div>
+    <button class="btn primary big" id="btn-again">ارجعوا للبداية</button>
+  </div>
+</section>
+
+<!-- ================= MODALS ================= -->
+<div class="modal" id="m-rules" hidden>
+  <div class="modal-card">
+    <h3>إزاي اللعبة شغالة</h3>
+    <div class="rules-body">
+      <p><b>١.</b> واحد فيكم بيعمل غرفة ويطلع كود من ٤ حروف، والتاني بيدخل بنفس الكود أو باللينك.</p>
+      <p><b>٢.</b> أول ما تبدأوا، اللعبة بتوزّع دورين مختلفين بشكل عشوائي:</p>
+      <p class="rule-role"><b>المحقق الميداني</b> — شايف الغرفة بعينه: الأثاث، الآثار، الأبواب، ومين كان فين.</p>
+      <p class="rule-role"><b>محلل المعمل</b> — معاه التقارير والسجلات والتحاليل والأرشيف. مبيشوفش المكان، بس الورق بيقول كل حاجة.</p>
+      <p><b>٣.</b> كل واحد عنده ٦ أدلة. اضغط «شارك» على أي دليل عشان يظهر على اللوحة المشتركة للاتنين.</p>
+      <p><b>٤.</b> اتكلموا في الشات، واسألوا بعض عن التفاصيل. القضية متصممة إن محدش يحلها لوحده.</p>
+      <p><b>٥.</b> لما تبقوا جاهزين، افتحوا «ملف الاتهام» واختاروا: مين، إزاي، وليه. لازم الاتنين يبعتوا الاتهام، والنتيجة بتظهر للاتنين مع بعض.</p>
+      <p class="rule-warn">الاتهام الغلط مبيخسّرش اللعبة — بترجعوا تحاولوا تاني.</p>
+    </div>
+    <div class="modal-actions"><button class="btn primary" data-close="m-rules">تمام</button></div>
+  </div>
+</div>
+
+<div class="modal" id="m-accuse" hidden>
+  <div class="modal-card wide">
+    <h3>ملف الاتهام</h3>
+    <p class="modal-sub">لازم الاتنين يبعتوا الاتهام قبل ما النتيجة تظهر.</p>
+    <h4>مين اللي عملها؟</h4>
+    <div class="options" id="opt-suspect"></div>
+    <h4>إزاي؟</h4>
+    <div class="options" id="opt-method"></div>
+    <h4>ليه؟</h4>
+    <div class="options" id="opt-motive"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close="m-accuse">رجع</button>
+      <button class="btn primary" id="btn-accuse-send" disabled>ابعت الاتهام</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-result" hidden>
+  <div class="modal-card">
+    <h3 id="res-title">الاتهام مش مظبوط</h3>
+    <p id="res-text" class="modal-sub"></p>
+    <div class="modal-actions">
+      <button class="btn primary" id="btn-retry">حاولوا تاني</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="ably.min.js"></script>
+<script src="case.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
