@@ -148,6 +148,10 @@
       S.members = (set || []).map((m) => ({ clientId: m.clientId, data: m.data || {} }));
       S.members.sort((a, b) => (b.data.host ? 1 : 0) - (a.data.host ? 1 : 0));
     } catch (e) { return; }
+    if (S.state && !S.isHost) {
+      S.hostGone = !S.members.some((m) => m.data && m.data.host);
+      renderAccuseStatus();
+    }
     renderPlayers();
     renderPartner();
     if (S.state && S.state.phase === 'lobby') renderLobbyButtons();
@@ -195,6 +199,7 @@
     if (!st) return;
     if (S.state && typeof st.rev === 'number' && typeof S.state.rev === 'number' && st.rev < S.state.rev) return;
     S.state = st;
+    S.hostGone = false;
     const me = st.players && st.players[S.pid];
     if (me && me.role) S.role = me.role;
     persistState();
@@ -499,6 +504,11 @@
     if (S.state.result && S.state.result.ok) {
       el.className = 'accuse-status ok';
       el.textContent = 'القضية اتقفلت.';
+      return;
+    }
+    if (S.hostGone) {
+      el.className = 'accuse-status';
+      el.textContent = 'صاحب الغرفة فصل. استناه يرجع عشان تكملوا.';
       return;
     }
     if (mine && theirs) { el.className = 'accuse-status'; el.textContent = 'الاتنين بعتوا. النتيجة ظهرت.'; return; }
