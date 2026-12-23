@@ -38,6 +38,7 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  window.__C15 = S;
   const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
   /* ============ أدوات ============ */
@@ -86,13 +87,16 @@
     S.code = code;
     S.isHost = isHost;
 
-    const ably = new Ably.Realtime({
+    const lib = window.AblyPubSub || window.Ably;
+    if (!lib) { toast('مكتبة الاتصال مش محمّلة. حدّث الصفحة.', 6000); return; }
+    const opts = {
       key: AKEY,
       clientId: S.pid,
       echoMessages: false,
       disconnectedRetryTimeout: 4000,
       suspendedRetryTimeout: 8000
-    });
+    };
+    const ably = typeof lib.createClient === 'function' ? lib.createClient(opts) : new lib.Realtime(opts);
     S.ably = ably;
 
     const ch = ably.channels.get(NS + ':room:' + code);
@@ -193,12 +197,20 @@
     S.state = st;
     const me = st.players && st.players[S.pid];
     if (me && me.role) S.role = me.role;
+    persistState();
     renderAll();
+  }
+
+  function persistState() {
+    try {
+      if (S.state && S.code) localStorage.setItem('c15_state_' + S.code, JSON.stringify(S.state));
+    } catch (e) {}
   }
 
   function bump() {
     if (!S.isHost || !S.state) return;
     S.state.rev = (S.state.rev || 0) + 1;
+    persistState();
     sendState();
     renderAll();
   }
@@ -275,6 +287,8 @@
   /* ============ الرسم ============ */
   function renderAll() {
     if (!S.state) return;
+    const meNow = S.state.players && S.state.players[S.pid];
+    if (meNow && meNow.role) S.role = meNow.role;
 
     if (S.state.phase === 'lobby') {
       if (S.screen !== 'scr-lobby') show('scr-lobby');
@@ -283,6 +297,8 @@
       renderLobbyButtons();
       return;
     }
+
+    if (!S.state.result && !$('m-result').hidden) closeModal('m-result');
 
     if (S.state.phase === 'playing' || S.state.phase === 'ended') {
       if (S.screen !== 'scr-game' && S.screen !== 'scr-end') show('scr-game');
@@ -428,6 +444,12 @@
     wrap.innerHTML = '';
     const shared = (S.state.shared || []).slice().reverse();
     $('shared-count').textContent = ar(shared.length);
+    const board = $('board');
+    if (shared.length > (S.lastShared || 0) && board && board.dataset.tab !== 'shared') {
+      const dot = $('tab-dot');
+      if (dot) dot.hidden = false;
+    }
+    S.lastShared = shared.length;
 
     if (!shared.length) {
       wrap.innerHTML = '<p class="empty-note">لسه مفيش أدلة متشاركة. اضغط «شارك» على أي دليل عندك.</p>';
@@ -486,6 +508,19 @@
     el.textContent = 'لما تجمعوا الأدلة، افتحوا ملف الاتهام.';
   }
 
+  function setTab(t) {
+    const board = $('board');
+    if (!board) return;
+    board.dataset.tab = t;
+    document.querySelectorAll('.mtab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    if (t === 'chat') {
+      $('tab-dot-chat').hidden = true;
+      const box = $('chat');
+      box.scrollTop = box.scrollHeight;
+    }
+    if (t === 'shared') $('tab-dot').hidden = true;
+  }
+
   function startTimer() {
     if (S.timer) return;
     const tick = () => {
@@ -513,6 +548,7 @@
 
   function renderEnd() {
     const st = S.state;
+    $('toast').hidden = true;
     const sec = Math.max(0, Math.floor(((st.endedAt || Date.now()) - st.startedAt) / 1000));
     const mm = Math.floor(sec / 60), ss = sec % 60;
 
@@ -557,6 +593,11 @@
 
   /* ============ الشات ============ */
   function pushChat(d) {
+    const isNew = !S.chat.some((m) => m.ts === d.ts && m.from === d.from);
+    if (isNew && d.from !== S.pid) {
+      const board = $('board');
+      if (board && board.dataset.tab !== 'chat') $('tab-dot-chat').hidden = false;
+    }
     S.chat.push(d);
     if (S.chat.length > 200) S.chat.shift();
     const box = $('chat');
@@ -589,7 +630,7 @@
     fillGroup('opt-suspect', CASE.suspects.map((s) => ({ id: s.id, name: s.name, meta: s.role })), 'suspect');
     fillGroup('opt-method', CASE.methods.map((m) => ({ id: m.id, name: m.label, meta: '' })), 'method');
     fillGroup('opt-motive', CASE.motives.map((m) => ({ id: m.id, name: m.label, meta: '' })), 'motive');
-    $('btn-accuse-send').disabled = true;
+    $('btn-accuse-send').disabled = !(S.picks.suspect && S.picks.method && S.picks.motive);
   }
 
   function fillGroup(wrapId, items, key) {
@@ -687,10 +728,18 @@
     $('btn-rules').addEventListener('click', () => openModal('m-rules'));
     $('btn-accuse').addEventListener('click', openAccuse);
     $('btn-accuse-send').addEventListener('click', sendAccusation);
-    $('btn-retry').addEventListener('click', () => { closeModal('m-result'); sendIntent('retry'); });
+    $('btn-retry').addEventListener('click', () => {
+      closeModal('m-result');
+      S.picks = { suspect: null, method: null, motive: null };
+      sendIntent('retry');
+    });
     $('btn-again').addEventListener('click', () => { teardown(); location.href = location.pathname; });
 
     $('chat-form').addEventListener('submit', (e) => { e.preventDefault(); sendChat(); });
+
+    document.querySelectorAll('.mtab').forEach((b) => {
+      b.addEventListener('click', () => setTab(b.dataset.tab));
+    });
 
     document.querySelectorAll('[data-close]').forEach((b) => {
       b.addEventListener('click', () => closeModal(b.dataset.close));
@@ -747,6 +796,20 @@
     }
 
     bind();
+
+    var savedRoom = sessionStorage.getItem('c15_room');
+    var savedHost = sessionStorage.getItem('c15_host') === '1';
+    if (savedRoom && savedRoom.length === 4 && $('nick').value) {
+      S.nick = $('nick').value;
+      var cached = localStorage.getItem('c15_state_' + savedRoom);
+      if (cached) { try { S.state = JSON.parse(cached); } catch (e) {} }
+      show('scr-lobby');
+      $('room-code').textContent = savedRoom;
+      $('lobby-note').textContent = 'برجع للغرفة...';
+      connect(savedRoom, savedHost);
+      return;
+    }
+
     show('scr-home');
   }
 

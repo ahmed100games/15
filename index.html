@@ -75,7 +75,13 @@
     </div>
   </header>
 
-  <div class="board">
+  <nav class="mtabs" id="mtabs" role="tablist">
+    <button class="mtab on" data-tab="mine" role="tab">أدلتك</button>
+    <button class="mtab" data-tab="shared" role="tab">المشتركة<span class="dot" id="tab-dot" hidden></span></button>
+    <button class="mtab" data-tab="chat" role="tab">الكلام<span class="dot" id="tab-dot-chat" hidden></span></button>
+  </nav>
+
+  <div class="board" id="board" data-tab="mine">
     <section class="col col-mine">
       <div class="col-head">
         <h2>أدلتك</h2>
