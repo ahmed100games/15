@@ -1,0 +1,54 @@
+name: ably-token
+
+# بيولّد توكن Ably قصير العمر وينشره كملف ستاتيك على الصفحة.
+# اللعبة بتجيبه وقت التشغيل (authUrl: ably-token.json) ومبتحملش أي مفتاح.
+# المفتاح نفسه في سر الريبو ABLY_KEY بس.
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # كل ساعة: توكن ساعتين بيتجدد قبل ما ينتهي بساعة
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ably-token
+  cancel-in-progress: false
+
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mint token
+        env:
+          ABLY_KEY: ${{ secrets.ABLY_KEY }}
+        run: |
+          set -euo pipefail
+          KEY_NAME="${ABLY_KEY%%:*}"
+          KEY_SECRET="${ABLY_KEY#*:}"
+          TTL_MS=$(( 2 * 3600 * 1000 ))
+          TS=$(date +%s%3N)
+          BODY=$(jq -cn --arg kn "$KEY_NAME" --argjson ttl "$TTL_MS" --argjson ts "$TS" \
+            --arg cap '{"case15:*":["publish","subscribe","presence"]}' \
+            '{keyName:$kn, ttl:$ttl, timestamp:$ts, clientId:"*", capability:$cap}')
+          code=$(curl -sS -o /tmp/token.json -w '%{http_code}' \
+            -u "$KEY_NAME:$KEY_SECRET" \
+            -X POST "https://rest.ably.io/keys/$KEY_NAME/requestToken" \
+            -H "Content-Type: application/json" \
+            -d "$BODY")
+          if [ "$code" != "200" ] && [ "$code" != "201" ]; then echo "token request failed: $code"; cat /tmp/token.json; exit 1; fi
+          jq -e '.token' /tmp/token.json > /dev/null
+          jq '{token: .token, expires: .expires, issued: .issued}' /tmp/token.json > ably-token.json
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          git config user.name "ably-token-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add ably-token.json
+          if git diff --cached --quiet; then echo "token unchanged"; exit 0; fi
+          git commit -m "Refresh Ably token"
+          git push
